@@ -1745,6 +1745,11 @@ impl Nimbra {
     /// threads cleared in the meantime, then saves it. Scrolled down, what is on screen
     /// stays where it is (`list_anchor`).
     pub(super) fn install(&mut self, fresh: Vec<Mail>, cx: &mut Context<Self>) {
+        // Files' rows go with its files: both are read again (an account turned off, say).
+        if self.in_files() && !self.is_demo() {
+            self.load_files(cx);
+            return;
+        }
         let anchor = self.list_anchor();
         let mut fresh = crate::data::flatten_mails(fresh);
         // The search result opened from the search panel, open while the servers' results

@@ -437,6 +437,10 @@ impl Nimbra {
         if !self.aimless() {
             return true;
         }
+        if self.in_files() {
+            self.aim_in_files(cx);
+            return false;
+        }
         // The row already lit for Space (`space_start`), else the top one beside the reader.
         let start = self.space_start();
         if let Some(start) = start {
@@ -1835,6 +1839,9 @@ impl Nimbra {
 
     /// X: the open thread in or out of the picked ones.
     pub(super) fn pick_thread(&mut self, cx: &mut Context<Self>) {
+        if self.in_files() && !self.palette {
+            return self.files_pick_one(cx);
+        }
         if self.palette || !self.visible().contains(&self.selected) {
             return;
         }
@@ -1850,6 +1857,9 @@ impl Nimbra {
     pub(super) fn pick_more(&mut self, delta: isize, cx: &mut Context<Self>) {
         if self.palette || self.pane == Pane::Sidebar {
             return;
+        }
+        if self.in_files() {
+            return self.files_pick_more(delta, cx);
         }
         let visible = self.visible();
         let Some(open) = visible.iter().position(|i| *i == self.selected) else {
@@ -2530,6 +2540,10 @@ impl Nimbra {
             return;
         }
         self.load_selected(cx);
+        // Its files are listed again, as the filter has it now.
+        if self.in_files() {
+            self.load_files(cx);
+        }
         cx.notify();
     }
 
@@ -2620,6 +2634,10 @@ impl Nimbra {
         }
         if self.mails.get(self.selected).map(|m| self.thread_key(m)) != open {
             self.load_selected(cx);
+        }
+        // Its files are listed again too, out of Trash, say.
+        if self.in_files() {
+            self.load_files(cx);
         }
         if missing {
             self.refresh(cx);
