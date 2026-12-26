@@ -17,6 +17,10 @@
 - **Minor UI improvements and consistency in Settings.** Deleting a Space now shows a trash icon, and Esc and Enter answer its question.
 - **Settings › Accounts shows each account's color** as a ring around its picture. A color you chose shows there even with Account colors off. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
+### Fixed
+
+- **Undoing a move leaves emails where they were before it.** If some of a conversation's emails were in the folder already, Undo took them out too. Thanks, [kurrat](https://github.com/kurrat).
+
 ## [0.1.87] - 2026-12-26
 
 ### New
