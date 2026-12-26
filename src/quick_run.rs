@@ -739,7 +739,7 @@ impl Nimbra {
     }
 
     /// The snooze `mail` has now.
-    fn snooze_of(&self, mail: &Mail) -> Option<Snooze> {
+    pub(super) fn snooze_of(&self, mail: &Mail) -> Option<Snooze> {
         let account = self.account_of(mail);
         let thread = mail::thread_of_row(mail.id.as_deref()?);
         let away = self
@@ -1239,6 +1239,12 @@ impl Nimbra {
         let took = |quick: &UndoQuick| quick.left.iter().any(|key| keys.contains(key));
         let at = self.quick_behind.iter().rposition(took)?;
         Some(self.quick_behind.remove(at))
+    }
+
+    /// Whether a quick action took the conversation off the list, and can bring it back.
+    pub(super) fn quick_took(&self, key: &ThreadKey) -> bool {
+        let quicks = self.undo_quick.iter().chain(&self.quick_behind);
+        quicks.into_iter().any(|quick| quick.left.contains(key))
     }
 
     /// Whether Undo has rows of `quick` to bring back to the list: not when it took none, nor

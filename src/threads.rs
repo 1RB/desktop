@@ -2363,9 +2363,8 @@ impl Nimbra {
 
     /// `take_out_row` without its counts (the caller moves them).
     pub(super) fn lift_row(&mut self, index: usize, change: mail::Change) {
-        let visible = self.visible();
         self.put_quick_behind();
-        self.done[index] = true;
+        self.hide_row(index);
         self.history.push(index);
         self.history_groups.push(1);
         self.undo_in_place = None;
@@ -2373,6 +2372,12 @@ impl Nimbra {
         if let Some(key) = self.undo_key(index) {
             self.removed_by.insert(key, change);
         }
+    }
+
+    /// Row `index` off the list, the next one selected in its place.
+    fn hide_row(&mut self, index: usize) {
+        let visible = self.visible();
+        self.done[index] = true;
         if index == self.selected
             && let Some(pos) = visible.iter().position(|i| *i == index)
             && let Some(next) = visible
@@ -2417,6 +2422,7 @@ impl Nimbra {
                 || self.undo_nested.is_some()
                 || self.undo_message.is_some()
                 || self.undo_discard.is_some()
+                || !self.undo_away.is_empty()
                 || !self.history.is_empty())
     }
 
@@ -2471,6 +2477,12 @@ impl Nimbra {
             self.undo_snooze_in_place(list, cx);
             return;
         }
+        // Done in another mailbox than the one listed now.
+        if self.history.is_empty() && self.undo_quick.is_none() && !self.undo_away.is_empty() {
+            self.history_groups.pop();
+            self.undo_from_away(cx);
+            return;
+        }
         // A quick action that took nothing off the list: its steps alone.
         let quick = self.undo_quick.take();
         let quick = match quick {
@@ -2519,6 +2531,113 @@ impl Nimbra {
         }
         self.load_selected(cx);
         cx.notify();
+    }
+
+    /// Keeps the last change Undo can take back as the list goes to another mailbox
+    /// (`enter_mailbox`, a search), by thread, for `undo_from_away`. What was kept before
+    /// goes once there is something newer, also when that cannot be kept: a quick action,
+    /// or what stayed listed.
+    pub(super) fn keep_undo_away(&mut self) {
+        // The sample mail is one list, whose rows Undo still has.
+        if self.is_demo() {
+            return;
+        }
+        let in_place =
+            self.undo_quick.is_some() || self.undo_in_place.is_some() || self.undo_nested.is_some();
+        if self.history.is_empty() && !in_place {
+            return;
+        }
+        self.undo_away.clear();
+        if in_place {
+            return;
+        }
+        let group = self.history_groups.last().copied().unwrap_or(1);
+        let rows = self.history[self.history.len().saturating_sub(group)..].to_vec();
+        for row in rows {
+            let Some(key) = self.undo_key(row).filter(|key| !self.quick_took(key)) else {
+                continue;
+            };
+            let Some(change) = self.removed_by.get(&key).copied() else {
+                continue;
+            };
+            let mut mail = self.mails[row].clone();
+            // What its own mailbox says of it (`recount_with`), which another one does not.
+            let own = match self.mailbox.base() {
+                View::Drafts => Some("DRAFT"),
+                View::Spam => Some("SPAM"),
+                _ if mail.labels.is_empty() && inbox_like(self.mailbox) => Some("INBOX"),
+                _ => None,
+            };
+            if let Some(own) = own.filter(|own| !mail.labels.iter().any(|l| l == own)) {
+                mail.labels.push(own.into());
+            }
+            self.undo_away.push(Away { key, mail, change });
+        }
+    }
+
+    /// Undo of what `keep_undo_away` kept, from the mailbox listed now: its rows are listed
+    /// again for as long as it takes to undo them as anywhere (`undo_one`). Then a thread
+    /// that is no longer in this mailbox leaves it, and one that is back in it is read.
+    fn undo_from_away(&mut self, cx: &mut Context<Self>) {
+        let listed = self.mails.len();
+        let mut changes = Vec::new();
+        for Away { key, mail, change } in std::mem::take(&mut self.undo_away) {
+            if self.thread_key(&mail) != key {
+                continue;
+            }
+            self.removed_by.insert(key, change);
+            self.mails.push(mail);
+            self.done.push(true);
+            changes.push(change);
+        }
+        let rows: Vec<usize> = (listed..self.mails.len()).collect();
+        self.forget_snoozes(&rows);
+        self.gather(cx, |this, cx| {
+            let done = std::rc::Rc::new(super::mailbox::over().0);
+            for &row in &rows {
+                this.undo_one(row, &HashMap::new(), &done, cx);
+            }
+        });
+        self.done.truncate(listed);
+        let open = self.mails.get(self.selected).map(|m| self.thread_key(m));
+        let mut missing = false;
+        for (mail, change) in self.mails.split_off(listed).into_iter().zip(changes) {
+            let key = self.thread_key(&mail);
+            let row = (0..listed)
+                .find(|&row| !self.done[row] && self.thread_key(&self.mails[row]) == key);
+            let Some(row) = row else {
+                missing = true;
+                continue;
+            };
+            if self.undone_leaves(&mail, change) {
+                self.hide_row(row);
+            } else {
+                self.mails[row].labels = mail.labels.clone();
+            }
+        }
+        if self.mailbox == View::ALL_INBOXES {
+            self.refresh_duplicate_overlap();
+        }
+        if self.mails.get(self.selected).map(|m| self.thread_key(m)) != open {
+            self.load_selected(cx);
+        }
+        if missing {
+            self.refresh(cx);
+        }
+        cx.notify();
+    }
+
+    /// Whether `mail`, as it is with `change` undone, is no longer in the open mailbox.
+    fn undone_leaves(&self, mail: &Mail, change: mail::Change) -> bool {
+        match self.mailbox.base() {
+            View::Label(_) => self
+                .open_label(self.account_of(mail))
+                .is_some_and(|open| !mail.labels.iter().any(|l| l == open)),
+            View::Snoozed | View::Reminders => self.snooze_of(mail).is_none(),
+            base => change
+                .inverse()
+                .is_some_and(|back| super::mailbox::reflected(back).1.contains(&base)),
+        }
     }
 
     /// What Undo knows the thread in row `index` by: its id, and its own account (in All
@@ -2841,6 +2960,14 @@ pub(super) fn snooze_day(until_ms: i64) -> SharedString {
 
 // `wake` moved to the core, with the snoozes the iOS app keeps.
 pub(super) use nimbra_core::snooze::wake;
+
+/// A thread changed in a mailbox that is not listed any more (`Nimbra::undo_away`): the row
+/// as it was, and what was done to it.
+pub(super) struct Away {
+    pub(super) key: ThreadKey,
+    mail: Mail,
+    change: mail::Change,
+}
 
 /// A thread snoozed where it stays listed (`Nimbra::undo_in_place`): Undo cancels its
 /// snooze and, if it was in its inbox, puts it back there.

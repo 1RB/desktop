@@ -734,6 +734,52 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
 }
 
 #[test]
+fn undo_takes_back_a_move_to_inbox_after_going_to_the_inbox() {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", &[], 1_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    cx.run_until_parked();
+    open_the_top(cx);
+    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    cx.run_until_parked();
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Inbox, cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    nimbra.update(cx, |n, cx| n.undo(cx));
+    cx.run_until_parked();
+    assert!(rows(&nimbra, cx).is_empty());
+    assert_eq!(asked_of(&fake, "t1"), ["Unarchive", "Archive"]);
+}
+
+#[test]
+fn undo_takes_back_a_move_to_inbox_on_an_imap_account_after_going_to_the_inbox() {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("i1", &["INBOX"], 2_000));
+    fake.add(Fake::thread("a1", &["ARCHIVE"], 1_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    cx.run_until_parked();
+    open_the_top(cx);
+    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    cx.run_until_parked();
+    // The Inbox not listed this session: read from disk, slowly, so it shows loading first.
+    nimbra.update(cx, |n, cx| {
+        n.cache.remove(&View::Inbox);
+        n.select_mailbox_now(View::Inbox, cx)
+    });
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["i1", "a1"]);
+    nimbra.update(cx, |n, cx| n.undo(cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["i1"]);
+    assert_eq!(asked_of(&fake, "a1"), ["Unarchive", "Archive"]);
+}
+
+#[test]
 fn the_reading_toolbar_offers_move_to_inbox_instead_of_done_for_archived_mail() {
     let fake = Fake::new("me@example.com");
     fake.add(Fake::thread("t1", &["Label_9"], 2_000));
@@ -850,6 +896,112 @@ fn open_label_named(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &st
 fn go_to(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, view: View) {
     nimbra.update(cx, |n, cx| n.select_mailbox(view, cx));
     cx.run_until_parked();
+}
+
+fn undo(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext) {
+    nimbra.update(cx, |n, cx| n.undo(cx));
+    cx.run_until_parked();
+}
+
+/// Archived in the inbox and undone from its label's mailbox: back in the inbox, with its
+/// label, and still listed here.
+#[test]
+fn undo_from_a_labels_mailbox_leaves_the_label_on() {
+    let fake = partly_filed(&[&["INBOX", "Label_9"]]);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    open_the_top(cx);
+    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    cx.run_until_parked();
+    open_label_named(&nimbra, cx, "Label_9");
+    assert!(nimbra.read_with(cx, |n, _| n.can_undo()));
+    undo(&nimbra, cx);
+    assert_eq!(asked_of(&fake, "t1"), ["Archive", "Unarchive"]);
+    assert_eq!(rows(&nimbra, cx), ["t1"]);
+    assert_eq!(on_row(&nimbra, cx, "t1"), ["INBOX", "Label_9"]);
+    // Once: there is nothing more to take back.
+    assert!(!nimbra.read_with(cx, |n, _| n.can_undo()));
+}
+
+/// Undo from another mailbox is of the last change, a move to a label too, never of the one
+/// kept before it.
+#[test]
+fn undo_from_another_mailbox_takes_back_the_last_move_and_not_the_change_before() {
+    let fake = partly_filed(&[&["Label_9"], &["INBOX"]]);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    open_the_top(cx);
+    let second = nimbra
+        .read_with(cx, |n, _| n.row_of("t2", &n.account_id))
+        .expect("listed");
+    nimbra.update(cx, |n, cx| {
+        n.selected = second;
+        n.mark_done(cx)
+    });
+    cx.run_until_parked();
+    go_to(&nimbra, cx, View::Done);
+    go_to(&nimbra, cx, View::Inbox);
+    open_the_top(cx);
+    move_to_work(&nimbra, cx);
+    cx.run_until_parked();
+    assert_eq!(each_of(&fake, "t1"), [["Label_9"]; 2]);
+    go_to(&nimbra, cx, View::Done);
+    undo(&nimbra, cx);
+    assert_eq!(asked_of(&fake, "t2"), ["Archive"]);
+    let now = each_of(&fake, "t1");
+    assert!(now[0].contains(&"Label_9".to_string()), "{now:?}");
+    assert_eq!(now[1], ["INBOX"]);
+    go_to(&nimbra, cx, View::Inbox);
+    assert_eq!(rows(&nimbra, cx), ["t1"]);
+}
+
+#[test]
+fn undo_of_a_snooze_from_another_mailbox_cancels_it() {
+    let fake = inbox();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    open_the_top(cx);
+    cx.simulate_keystrokes("h");
+    let menu = nimbra
+        .read_with(cx, |n, _| n.snooze_window)
+        .expect("the snooze menu opens");
+    cx.cx.simulate_keystrokes(menu.into(), "enter");
+    cx.run_until_parked();
+    assert_eq!(nimbra.read_with(cx, |n, _| n.snoozed.len()), 1);
+    go_to(&nimbra, cx, View::Done);
+    undo(&nimbra, cx);
+    assert!(nimbra.read_with(cx, |n, _| n.snoozed.is_empty()));
+    go_to(&nimbra, cx, View::Inbox);
+    assert!(rows(&nimbra, cx).iter().any(|row| row.starts_with("t1")));
+}
+
+/// Two accounts can know different conversations by the same id: a change made in one is
+/// not undone in the other.
+#[test]
+fn undo_does_not_follow_to_another_account() {
+    let servers = [
+        server_with("me@work.example", "t1"),
+        server_with("me@home.example", "t1"),
+    ];
+    let mut app = gpui::TestAppContext::single();
+    let (_one, ids, nimbra, cx) = launched_with(&mut app, &servers);
+    open_the_top(cx);
+    nimbra.update(cx, |n, cx| n.mark_done(cx));
+    cx.run_until_parked();
+    go_to(&nimbra, cx, View::Done);
+    let other = ids
+        .iter()
+        .find(|id| nimbra.read_with(cx, |n, _| n.account_id != **id))
+        .expect("another account")
+        .clone();
+    nimbra.update(cx, |n, cx| n.switch_account(other, cx));
+    cx.run_until_parked();
+    let before = servers.each_ref().map(|server| asked_of(server, "t1"));
+    undo(&nimbra, cx);
+    assert_eq!(
+        servers.each_ref().map(|server| asked_of(server, "t1")),
+        before
+    );
 }
 
 /// Undone at once, before the server has said which messages were in the label.

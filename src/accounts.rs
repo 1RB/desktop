@@ -1298,6 +1298,7 @@ impl Nimbra {
         self.open_when_listed = None;
         self.undo_in_place = None;
         self.undo_nested = None;
+        self.undo_away.clear();
         self.wake_failures.clear();
         self.search_opened = None;
         self.search_found_here = None;
@@ -2301,11 +2302,15 @@ impl Nimbra {
             threads.is_empty()
         });
         let quick = self.forget_quick_of(account);
+        let kept = self.undo_away.len();
+        self.undo_away.retain(|away| away.key.1 != account);
+        let away = kept > 0 && self.undo_away.is_empty();
         if message.is_some()
             || discard.is_some()
             || unscheduled.is_some()
             || in_place.is_some()
             || quick
+            || away
         {
             self.close_undo(cx);
         }
@@ -2431,6 +2436,7 @@ impl Nimbra {
         self.cache.clear();
         self.mails.clear();
         self.done.clear();
+        self.undo_away.clear();
         self.forget_undo();
         self.picked.clear();
         self.back.clear();

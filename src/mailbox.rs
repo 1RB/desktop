@@ -403,6 +403,7 @@ impl Nimbra {
         self.open_when_listed = None;
         self.undo_in_place = None;
         self.undo_nested = None;
+        self.undo_away.clear();
         self.picked.clear();
         self.reader_idle = true;
         self.space_revealed.set(false);
@@ -455,6 +456,8 @@ impl Nimbra {
     /// Goes to a mailbox, leaving the list of the one before for a later return.
     fn enter_mailbox(&mut self, view: View) {
         self.remember_mailbox();
+        // Before its list goes: Undo still takes back what was done here.
+        self.keep_undo_away();
         self.page_failures = 0;
         self.picked.clear();
         self.mailbox = view;
@@ -4474,6 +4477,10 @@ impl Nimbra {
             self.leave_label(index, label, cx);
             return;
         }
+        // Back in the inbox from elsewhere: a label it left before is not where Undo puts it.
+        if change == mail::Change::Unarchive && removed && !self.leaving.contains(&key) {
+            self.left_label.remove(&key);
+        }
         let account = self.account_of(&self.mails[index]).to_string();
         let mut mail = self.mails[index].clone();
         // `reflect` keeps no HTML of a thread the store has.
@@ -5606,7 +5613,7 @@ fn records_answered<S>(
 /// The mailboxes a change to a thread puts it in, and the ones it takes it out of, before
 /// their listings show it (`Nimbra::reflect`). Trash and Spam take it out of every mailbox
 /// that does not list them, Drafts too.
-fn reflected(change: mail::Change) -> (&'static [View], &'static [View]) {
+pub(super) fn reflected(change: mail::Change) -> (&'static [View], &'static [View]) {
     use mail::Change::*;
     const LEFT: &[View] = &[
         View::Inbox,
