@@ -1998,6 +1998,76 @@ impl Nimbra {
                 .is_some_and(|m| m.labels.iter().any(|l| l == "INBOX"))
     }
 
+    /// The toolbar's Done where it would not archive: what it does instead, as its icon
+    /// and word. In Done, Snoozed and Reminders it moves to the inbox, in Spam it is Not
+    /// spam, in Trash Restore (`done_change`); elsewhere threads already out of the inbox
+    /// are moved back to it (`back_to_inbox`). `None` where Done archives.
+    pub(super) fn done_instead(&self, rows: &[usize]) -> Option<(&'static str, SharedString)> {
+        match self.done_change() {
+            Some(mail::Change::Unarchive) => Some(("inbox", t!("actions-menu-move-to-inbox"))),
+            Some(mail::Change::NotSpam) => Some(("inbox", t!("reading-not-spam"))),
+            Some(mail::Change::Untrash) => Some(("undo", t!("reading-restore"))),
+            Some(_) => None,
+            None => self
+                .back_to_inbox(rows)
+                .then(|| ("inbox", t!("actions-menu-move-to-inbox"))),
+        }
+    }
+
+    /// The toolbar's Done as a word, for the open thread or the picked ones
+    /// (`done_instead`): how wide the toolbar is with it.
+    pub(super) fn done_word(&self) -> SharedString {
+        self.done_instead(&self.targets())
+            .map_or_else(|| t!("reading-done"), |(_, word)| word)
+    }
+
+    /// Whether Done, for these rows, moves them to the inbox (`move_to_inbox`) instead of
+    /// saying they are done already: where the open mailbox gives Done no meaning, all are
+    /// out of the inbox. Not in Sent or Drafts, nor for mail that was only sent or written,
+    /// which need never have been in it; nor for what a search finds in Trash or Spam.
+    pub(super) fn back_to_inbox(&self, rows: &[usize]) -> bool {
+        self.done_change().is_none()
+            && !rows.is_empty()
+            && !matches!(
+                self.mailbox.base(),
+                View::Sent | View::Drafts | View::Scheduled
+            )
+            && rows.iter().all(|&i| {
+                let has = |ids: &[&str]| {
+                    let labels = &self.mails[i].labels;
+                    labels.iter().any(|l| ids.contains(&l.as_str()))
+                };
+                let only_ours = || {
+                    let mut labels = self.mails[i].labels.iter();
+                    labels.all(|l| l == "SENT" || l == "DRAFT") && has(&["SENT", "DRAFT"])
+                };
+                i < self.mails.len()
+                    && !self.can_mark_done(i)
+                    && !has(&["TRASH", "SPAM"])
+                    && !only_ours()
+            })
+    }
+
+    /// The toolbar's Done (`done_instead`).
+    pub(super) fn press_done(&mut self, cx: &mut Context<Self>) {
+        if self.back_to_inbox(&self.targets()) {
+            self.move_to_inbox(cx);
+        } else {
+            self.mark_done(cx);
+        }
+    }
+
+    /// The same button in a message window, for its thread. Whether it did anything.
+    pub(super) fn press_done_thread(&mut self, index: usize, cx: &mut Context<Self>) -> bool {
+        if !self.back_to_inbox(&[index]) {
+            return self.done_thread(index, cx);
+        }
+        let before = self.targets_for.replace(vec![index]);
+        self.move_to_inbox(cx);
+        self.targets_for = before;
+        true
+    }
+
     /// What Done does in the open mailbox.
     pub(super) fn done_change(&self) -> Option<mail::Change> {
         Some(match self.mailbox.base() {

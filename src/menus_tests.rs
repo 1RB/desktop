@@ -733,6 +733,125 @@ fn move_to_inbox_out_of_a_label_takes_the_label_off_and_undo_puts_it_back() {
     assert_eq!(fake.labels_of("t1"), ["Label_9"]);
 }
 
+#[test]
+fn the_reading_toolbar_offers_move_to_inbox_instead_of_done_for_archived_mail() {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", &["Label_9"], 2_000));
+    fake.add(Fake::thread("t2", &["INBOX", "Label_9"], 1_000));
+    fake.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("Label_9", "Work"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    let instead = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.done_instead(&n.targets()).map(|(_, w)| w))
+    };
+    let to_inbox = Some(t!("actions-menu-move-to-inbox"));
+    // In the inbox, Done.
+    open_the_top(cx);
+    assert_eq!(instead(&nimbra, cx), None);
+    // In Done, Done would move it back: it says so.
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Done, cx));
+    cx.run_until_parked();
+    open_the_top(cx);
+    assert_eq!(instead(&nimbra, cx), to_inbox);
+    // In a label: Done for mail still in the inbox, Move to inbox for archived mail.
+    let work = nimbra
+        .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == "Label_9"))
+        .expect("Work in the sidebar");
+    nimbra.update(cx, |n, cx| n.select_mailbox(View::Label(work), cx));
+    cx.run_until_parked();
+    assert_eq!(rows(&nimbra, cx), ["t1", "t2"]);
+    let open = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str| {
+        nimbra.update(cx, |n, _| {
+            n.selected = n
+                .mails
+                .iter()
+                .position(|m| m.id.as_deref() == Some(id))
+                .unwrap();
+        })
+    };
+    open(&nimbra, cx, "t2");
+    assert_eq!(instead(&nimbra, cx), None);
+    open(&nimbra, cx, "t1");
+    assert_eq!(instead(&nimbra, cx), to_inbox);
+    nimbra.update(cx, |n, cx| n.press_done(cx));
+    cx.run_until_parked();
+    assert_eq!(
+        asked_of(&fake, "t1"),
+        ["relabel +[\"INBOX\"] -[\"Label_9\"]"]
+    );
+}
+
+/// Mail filed in a folder of an IMAP account is out of the inbox: the button moves it back
+/// there, and E, which says it is done already, leaves it where it is.
+#[test]
+fn mail_filed_in_a_folder_is_offered_the_inbox_and_e_leaves_it_there() {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("f1", &["Projects"], 1_000));
+    fake.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("Projects", "Projects"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    open_label_named(&nimbra, cx, "Projects");
+    open_the_top(cx);
+    // A message window's E as well.
+    nimbra.update(cx, |n, cx| {
+        n.mark_done(cx);
+        assert!(!n.done_thread(n.selected, cx));
+    });
+    cx.run_until_parked();
+    assert!(asked_of(&fake, "f1").is_empty());
+    assert_eq!(rows(&nimbra, cx), ["f1"]);
+    nimbra.update(cx, |n, cx| {
+        assert!(n.done_instead(&n.targets()).is_some());
+        assert!(n.press_done_thread(n.selected, cx));
+    });
+    cx.run_until_parked();
+    assert!(rows(&nimbra, cx).is_empty());
+    assert_eq!(
+        asked_of(&fake, "f1"),
+        ["relabel +[\"INBOX\"] -[\"Projects\"]"]
+    );
+}
+
+/// What a search finds in Trash, and mail that was only sent, was never moved out of the
+/// inbox by Done.
+#[test]
+fn trashed_and_sent_mail_is_not_offered_the_inbox() {
+    let fake = Fake::new("me@example.com");
+    fake.add(Fake::thread("t1", &["Label_9"], 1_000));
+    fake.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("Label_9", "Work"));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    open_label_named(&nimbra, cx, "Label_9");
+    nimbra.update(cx, |n, _| {
+        assert!(n.back_to_inbox(&[0]));
+        for labels in [&["TRASH", "Label_9"][..], &["SENT"], &["SENT", "DRAFT"]] {
+            n.mails[0].labels = labels.iter().map(|l| l.to_string()).collect();
+            assert!(!n.back_to_inbox(&[0]), "{labels:?}");
+        }
+    });
+}
+
+fn open_label_named(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, id: &str) {
+    let at = nimbra
+        .read_with(cx, |n, _| n.labels.iter().position(|l| l.id == id))
+        .expect("in the sidebar");
+    go_to(nimbra, cx, View::Label(at));
+}
+
+fn go_to(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, view: View) {
+    nimbra.update(cx, |n, cx| n.select_mailbox(view, cx));
+    cx.run_until_parked();
+}
+
 /// Undone at once, before the server has said which messages were in the label.
 #[test]
 fn undo_at_once_of_a_move_leaves_what_was_in_the_folder_before() {

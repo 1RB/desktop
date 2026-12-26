@@ -19,6 +19,7 @@
 
 ### Fixed
 
+- **The Done button says what it does on mail that is already done.** On an archived conversation it is now Move to inbox, in Spam it is Not spam, and in Trash it is Restore. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Undoing a move leaves emails where they were before it.** If some of a conversation's emails were in the folder already, Undo took them out too. Thanks, [kurrat](https://github.com/kurrat).
 
 ## [0.1.87] - 2026-12-26
