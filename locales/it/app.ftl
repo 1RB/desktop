@@ -131,6 +131,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Eliminare «{ $name }»?
 app-delete-folder-body = È una cartella sul server di questo account: viene eliminata insieme alla posta che contiene.
 app-delete-label-body = L’etichetta viene rimossa da Gmail. La posta a cui era applicata resta dov’è.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = L’etichetta viene rimossa dal tuo server di posta. La posta che si trova solo lì passa in Fatti; il resto rimane dov’è.
 app-delete-proton-label-body = L’etichetta viene rimossa da Proton Mail. La posta a cui era applicata resta dov’è.
 app-delete-proton-folder-body = La cartella viene rimossa da Proton Mail. La posta che contiene resta in «Tutti i messaggi».
 # A tag of an IMAP account (a keyword on its messages).

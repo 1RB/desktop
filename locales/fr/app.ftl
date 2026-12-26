@@ -129,6 +129,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Supprimer « { $name } » ?
 app-delete-folder-body = C’est un dossier sur le serveur de ce compte : il est supprimé avec les messages qu’il contient.
 app-delete-label-body = Le libellé est retiré de Gmail. Les messages qui le portaient restent où ils sont.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Le libellé est retiré de votre serveur de messagerie. Les messages qui ne sont que sous ce libellé vont dans Terminés ; les autres restent où ils sont.
 app-delete-proton-label-body = Le libellé est retiré de Proton Mail. Les messages qui le portaient restent où ils sont.
 app-delete-proton-folder-body = Le dossier est retiré de Proton Mail. Les messages qu’il contient restent dans « Tous les messages ».
 # A tag of an IMAP account (a keyword on its messages).

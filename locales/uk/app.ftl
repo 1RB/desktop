@@ -129,6 +129,8 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Видалити «{ $name }»?
 app-delete-folder-body = Це папка на сервері цього облікового запису: її буде видалено разом із поштою в ній.
 app-delete-label-body = Мітку буде вилучено з Gmail. Листи з нею залишаться там, де є.
+# A label of a JMAP account (Fastmail): its server, not Gmail. “Done” is app-view-done.
+app-delete-jmap-label-body = Мітку буде вилучено з вашого поштового сервера. Листи, які є лише в ній, перемістяться в «Готові», решта залишиться там, де є.
 app-delete-proton-label-body = Мітку буде вилучено з Proton Mail. Листи з нею залишаться там, де є.
 app-delete-proton-folder-body = Папку буде вилучено з Proton Mail. Листи в ній залишаться в «Усій пошті».
 # A tag of an IMAP account (a keyword on its messages).

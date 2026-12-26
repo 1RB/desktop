@@ -3791,6 +3791,46 @@ impl Nimbra {
         !self.settings.conversations && can_list_messages(view)
     }
 
+    /// What deleting the account shown's label `id` does to its mail, and the button that
+    /// deletes it.
+    pub(super) fn delete_label_words(&self, id: &str) -> (SharedString, SharedString) {
+        // One of Proton Mail Bridge's labels, or an IMAP tag: the mail it is on stays
+        // in its folders.
+        let tag = self
+            .labels
+            .iter()
+            .position(|l| l.id == id)
+            .is_some_and(|index| self.is_tag_view(View::Label(index)));
+        let imap_tag = self.labels.iter().any(|l| l.id == id && l.is_tag());
+        // One of its folders: Proton keeps the mail in it, in All Mail.
+        let proton_folder = self
+            .labels
+            .iter()
+            .any(|l| l.id == id && l.proton == Some(crate::keyboard::Proton::Folders));
+        (
+            if imap_tag {
+                t!("app-delete-tag-body")
+            } else if tag {
+                t!("app-delete-proton-label-body")
+            } else if proton_folder {
+                t!("app-delete-proton-folder-body")
+            } else if self.folders_hold_mail(&self.account_id) {
+                t!("app-delete-folder-body")
+            } else if self.kind_of(&self.account_id) == Some(AccountKind::Jmap) {
+                t!("app-delete-jmap-label-body")
+            } else {
+                t!("app-delete-label-body")
+            },
+            if imap_tag {
+                t!("app-delete-tag")
+            } else if self.shows_folders() && !tag {
+                t!("app-delete-folder")
+            } else {
+                t!("app-delete-label")
+            },
+        )
+    }
+
     /// The yes-or-no sheet for permanent actions.
     fn confirm_view(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let (title, body, yes): (SharedString, SharedString, SharedString) = match &self.confirm {
@@ -3839,39 +3879,11 @@ impl Nimbra {
                 )
             }
             Some(Ask::DeleteLabel(id, name)) => {
-                // One of Proton Mail Bridge's labels, or an IMAP tag: the mail it is on stays
-                // in its folders.
-                let tag = self
-                    .labels
-                    .iter()
-                    .position(|l| l.id == *id)
-                    .is_some_and(|index| self.is_tag_view(View::Label(index)));
-                let imap_tag = self.labels.iter().any(|l| l.id == *id && l.is_tag());
-                // One of its folders: Proton keeps the mail in it, in All Mail.
-                let proton_folder = self
-                    .labels
-                    .iter()
-                    .any(|l| l.id == *id && l.proton == Some(crate::keyboard::Proton::Folders));
+                let (body, yes) = self.delete_label_words(id);
                 (
                     t!("app-delete-label-title", name = short(name, 30)),
-                    if imap_tag {
-                        t!("app-delete-tag-body")
-                    } else if tag {
-                        t!("app-delete-proton-label-body")
-                    } else if proton_folder {
-                        t!("app-delete-proton-folder-body")
-                    } else if self.folders_hold_mail(&self.account_id) {
-                        t!("app-delete-folder-body")
-                    } else {
-                        t!("app-delete-label-body")
-                    },
-                    if imap_tag {
-                        t!("app-delete-tag")
-                    } else if self.shows_folders() && !tag {
-                        t!("app-delete-folder")
-                    } else {
-                        t!("app-delete-label")
-                    },
+                    body,
+                    yes,
                 )
             }
             Some(Ask::DeleteEveryLabel(name, accounts)) => (
