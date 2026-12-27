@@ -1172,7 +1172,7 @@ pub struct Nimbra {
     fills: HashMap<String, nimbra_core::mailstore::Backfill>,
     /// The accounts whose fill is being started in the background (`tend_fills`).
     fills_starting: HashSet<String>,
-    /// A mailbox was checked from the kept mail this session: the fills may start.
+    /// A mailbox was checked this session, or could not be: the fills may start.
     fill_ready: bool,
     /// The sidebar and Settings are redrawn now and then while a fill is under way
     /// (`watch_fills`).
@@ -1187,6 +1187,8 @@ pub struct Nimbra {
     /// What each fill showed at the last redraw (`watch_fills`): it is redrawn only when
     /// that moved.
     fills_drawn: Vec<(String, nimbra_core::mailstore::Progress)>,
+    /// Hands back what a fill that finished, or waits, took (`Nimbra::settle_fills`).
+    fills_settling: Option<gpui::Task<()>>,
     /// What the redraw tick watches of each fill, to say in the log what holds it up.
     fill_watch: HashMap<String, kept::FillWatch>,
     /// A pretend fill's progress, shown as a real one's (`NIMBRA_SCREEN=downloading`).
@@ -1792,6 +1794,8 @@ pub struct Nimbra {
     /// for the reader to draw (`with_held`). Its row has no content until that is read.
     held: Option<Mail>,
     loading_more: bool,
+    /// The accounts whose mail that page is of: their fills wait (`pause_fills`).
+    loading_from: Vec<String>,
     /// Threads moved out of the inbox to a label, so Undo can take the label off again.
     /// By thread and account: two accounts can know one message by the same thread id.
     moved: HashMap<ThreadKey, String>,
@@ -2526,6 +2530,7 @@ impl Nimbra {
             bars: HashMap::new(),
             downloaded: None,
             fills_drawn: Vec::new(),
+            fills_settling: None,
             fill_watch: HashMap::new(),
             sample_fill: None,
             page_failures: 0,
@@ -2738,6 +2743,7 @@ impl Nimbra {
             body_failed: HashSet::new(),
             held: None,
             loading_more: false,
+            loading_from: Vec::new(),
             moved: HashMap::new(),
             moved_part: HashMap::new(),
             unlabelling: HashMap::new(),
