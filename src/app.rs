@@ -178,6 +178,8 @@ mod queue;
 
 #[path = "sidebar.rs"]
 mod sidebar;
+#[path = "sidebar_docks.rs"]
+mod sidebar_docks;
 use sidebar::*;
 
 #[path = "list.rs"]
@@ -2255,6 +2257,10 @@ pub struct Nimbra {
     /// top, and whether the current trackpad gesture started at the top.
     list_scroll: gpui::ScrollHandle,
     sidebar_scroll: gpui::ScrollHandle,
+    /// Where the sidebar's section titles are, for those docked (`sidebar_docks`).
+    sidebar_tops: sidebar_docks::Tops,
+    /// The sidebar on its way to a section whose docked title was clicked.
+    sidebar_glide: Option<sidebar_docks::Glide>,
     /// Something dragged near the sidebar's top or bottom edge scrolls it
     /// (`sidebar::EdgeScroll`).
     sidebar_edge: Option<sidebar::EdgeScroll>,
@@ -3054,6 +3060,8 @@ impl Nimbra {
             list_gen: 0,
             list_scroll: gpui::ScrollHandle::new(),
             sidebar_scroll: gpui::ScrollHandle::new(),
+            sidebar_tops: Default::default(),
+            sidebar_glide: None,
             sidebar_edge: None,
             checked: HashMap::new(),
             counted: None,
@@ -3859,14 +3867,7 @@ impl Nimbra {
                         .map(|s| s.name.clone())
                         .unwrap_or_default()
                 };
-                // Where its accounts go: the first Space left.
-                let first = self
-                    .settings
-                    .spaces
-                    .iter()
-                    .find(|s| s.id != *id)
-                    .map(|s| s.name.clone())
-                    .unwrap_or_default();
+                let first = self.space_heir(id);
                 (
                     t!("spaces-delete-title", name = name_of(id)),
                     t!("spaces-delete-detail", first = first),
