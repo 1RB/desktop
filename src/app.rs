@@ -1185,6 +1185,8 @@ pub struct Nimbra {
     /// What each fill showed at the last redraw (`watch_fills`): it is redrawn only when
     /// that moved.
     fills_drawn: Vec<(String, nimbra_core::mailstore::Progress)>,
+    /// Hands back what a fill that finished, or waits, took (`Nimbra::settle_fills`).
+    fills_settling: Option<gpui::Task<()>>,
     /// What the redraw tick watches of each fill, to say in the log what holds it up.
     fill_watch: HashMap<String, kept::FillWatch>,
     /// A pretend fill's progress, shown as a real one's (`NIMBRA_SCREEN=downloading`).
@@ -2522,6 +2524,7 @@ impl Nimbra {
             bars: HashMap::new(),
             downloaded: None,
             fills_drawn: Vec::new(),
+            fills_settling: None,
             fill_watch: HashMap::new(),
             sample_fill: None,
             page_failures: 0,

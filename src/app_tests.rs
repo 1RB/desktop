@@ -5691,6 +5691,64 @@ fn a_fill_is_started_off_the_window_and_tended_once_it_runs() {
     });
 }
 
+/// Though another account's server does not answer, and its fill goes on trying.
+#[test]
+fn what_a_fill_took_is_handed_back_once_it_is_done() {
+    use std::sync::atomic::Ordering;
+    for offline in [false, true] {
+        let (work, home) = (
+            server_with("me@work.example", "w1"),
+            server_with("me@home.example", "h1"),
+        );
+        home.offline.store(offline, Ordering::SeqCst);
+        // One the list does not show, so that only the fill waits for its messages.
+        work.add(Fake::thread(
+            "w2",
+            &["SENT"],
+            chrono::Utc::now().timestamp_millis(),
+        ));
+        let gate = work.gate_thread("w2");
+        let mut app = gpui::TestAppContext::single();
+        let (_one, ids, nimbra, cx) = launched_with(&mut app, &[work, home]);
+        cx.run_until_parked();
+        gate.wait_for(1);
+        let tick = |seconds: u64| {
+            cx.executor().advance_clock(Duration::from_secs(seconds));
+            cx.run_until_parked();
+        };
+        tick(2);
+        assert!(nimbra.read_with(cx, |n, _| n.downloading().is_some()));
+        gate.open();
+        // The fills run on threads of their own, by the real clock.
+        let started = std::time::Instant::now();
+        while !nimbra.read_with(cx, |n, _| {
+            let at = |id: &String| n.fills[id].progress();
+            at(&ids[0]).done && (at(&ids[1]).done || offline && at(&ids[1]).stalled.is_some())
+        }) {
+            assert!(started.elapsed() < Duration::from_secs(30), "they end");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Seen at the next tick, then left until the stores are quiet.
+        tick(2);
+        let asked = crate::memory::ASKED_HERE.get();
+        tick(10);
+        assert_eq!(crate::memory::ASKED_HERE.get(), asked, "offline: {offline}");
+        tick(6);
+        assert_eq!(
+            crate::memory::ASKED_HERE.get(),
+            asked + 1,
+            "offline: {offline}"
+        );
+        // Once: not again at each try of the one that waits.
+        tick(60);
+        assert_eq!(
+            crate::memory::ASKED_HERE.get(),
+            asked + 1,
+            "offline: {offline}"
+        );
+    }
+}
+
 #[test]
 fn only_the_fill_of_the_account_that_is_busy_waits() {
     let (work, home) = (

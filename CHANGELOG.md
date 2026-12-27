@@ -10,6 +10,9 @@
 ### Fixed
 
 - Older mail downloads for your other accounts even when the first account you see can't be reached.
+- Downloaded conversations on IMAP accounts stay readable offline when their preview is improved later.
+- Short or empty previews in the inbox are filled in while older mail is still downloading, not only once it is done.
+- Memory used while downloading your mail is given back soon after the download ends.
 
 ## [0.1.88] - 2026-12-27
 

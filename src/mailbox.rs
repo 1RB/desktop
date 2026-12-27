@@ -5395,6 +5395,7 @@ impl Nimbra {
     /// Waits a moment with the next page: changes are still on their way.
     fn ask_again_soon(&mut self, cx: &mut Context<Self>) {
         self.loading_more = true;
+        self.pause_fills(Vec::new());
         let generation = self.account_gen;
         cx.spawn(async move |this, cx| {
             cx.background_executor()

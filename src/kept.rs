@@ -49,6 +49,10 @@ const FILL_TICK: Duration = Duration::from_secs(2);
 /// How long the sidebar says the download finished before it folds the note away.
 const DOWNLOADED_FOR: Duration = Duration::from_secs(4);
 
+/// How long after a fill what it took is handed back to the system: its account's store
+/// lets go of the pages it keeps in memory 10 s after the last write.
+const FILLED_QUIET: Duration = Duration::from_secs(15);
+
 /// The most drafts the kept mail is looked at for (`drafts_listed`).
 const DRAFTS_LOOKED_AT: usize = 500;
 
@@ -463,6 +467,12 @@ fn downloading_of(fills: &[(String, mailstore::Progress)]) -> Option<Downloading
     })
 }
 
+/// How many of these fills are downloading: not done, nor waiting to try again (offline).
+fn at_work(fills: &[(String, mailstore::Progress)]) -> usize {
+    let works = |p: &mailstore::Progress| p.running && !p.done && p.stalled.is_none();
+    fills.iter().filter(|(_, p)| works(p)).count()
+}
+
 /// How long a fill is paused, or one of its steps runs, before the log says so.
 const FILL_HELD_SAID: Duration = Duration::from_secs(120);
 /// How often the log says how far a fill under way has come (or that it has not moved),
@@ -872,6 +882,9 @@ impl Nimbra {
             })
             .collect();
         now.sort_by(|a, b| a.0.cmp(&b.0));
+        if at_work(&now) < at_work(&self.fills_drawn) {
+            self.settle_fills(cx);
+        }
         if now != self.fills_drawn {
             self.fills_drawn = now;
             cx.notify();
@@ -898,6 +911,16 @@ impl Nimbra {
             eprintln!("nimbra: older mail was paused with nothing to hold it; resuming");
             self.tend_fills(cx);
         }
+    }
+
+    /// Hands back the memory a fill took, once its store let go of it too: the allocator
+    /// keeps what is freed, and nothing else may ask for a long while in an app left alone.
+    /// One timer at a time: another fill that finishes meanwhile starts it again.
+    fn settle_fills(&mut self, cx: &mut Context<Self>) {
+        self.fills_settling = Some(cx.spawn(async move |_, cx| {
+            cx.background_executor().timer(FILLED_QUIET).await;
+            crate::memory::settle();
+        }));
     }
 
     /// What pauses an account's fill now (`tend_fills`), in a few words for the log; `None`
@@ -1741,6 +1764,8 @@ impl Nimbra {
         let shown = self.account_id.clone();
         let generation = self.account_gen;
         self.loading_more = true;
+        // Read from the store: no account's download waits for it.
+        self.pause_fills(Vec::new());
         cx.notify();
         cx.spawn(async move |this, cx| {
             let found = cx
