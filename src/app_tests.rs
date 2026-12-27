@@ -1672,20 +1672,28 @@ fn deleting_a_jmap_label_does_not_name_gmail() {
     let body = |nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
         nimbra.read_with(cx, |nimbra, _| nimbra.delete_label_words(&label.id).0)
     };
-    assert_eq!(body(&nimbra, cx), t!("app-delete-label-body"), "Gmail's");
-    nimbra.update(cx, |nimbra, _| {
-        let entry = nimbra
-            .settings
-            .accounts
-            .iter_mut()
-            .find(|a| a.id == ids[0])
-            .expect("the account shown");
-        entry.jmap = Some(crate::jmap::Server {
-            login: None,
-            session_url: "https://api.fastmail.com/jmap/session".into(),
-            username: "me@fastmail.example".into(),
+    // Launched with servers of its own (IMAP): Gmail's and JMAP's accounts have none.
+    let set = |jmap, nimbra: &Entity<Nimbra>, cx: &mut gpui::VisualTestContext| {
+        nimbra.update(cx, |nimbra, _| {
+            let entry = nimbra
+                .settings
+                .accounts
+                .iter_mut()
+                .find(|a| a.id == ids[0])
+                .expect("the account shown");
+            entry.servers = None;
+            entry.jmap = jmap;
         });
-    });
+    };
+    assert_eq!(body(&nimbra, cx), t!("app-delete-folder-body"), "IMAP's");
+    set(None, &nimbra, cx);
+    assert_eq!(body(&nimbra, cx), t!("app-delete-label-body"), "Gmail's");
+    let fastmail = crate::jmap::Server {
+        login: None,
+        session_url: "https://api.fastmail.com/jmap/session".into(),
+        username: "me@fastmail.example".into(),
+    };
+    set(Some(fastmail), &nimbra, cx);
     assert_eq!(body(&nimbra, cx), t!("app-delete-jmap-label-body"));
 }
 
