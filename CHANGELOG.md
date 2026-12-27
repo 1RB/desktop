@@ -1,5 +1,16 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### Changed
+
+- **The first download of your mail is much faster on IMAP accounts.** Nimbra no longer pauses between batches, unless the server asks it to slow down.
+- Loading more mail or sending a message in one account no longer holds up the download of older mail in the others.
+
+### Fixed
+
+- Older mail downloads for your other accounts even when the first account you see can't be reached.
+
 ## [0.1.88] - 2026-12-27
 
 ### New
