@@ -4197,6 +4197,12 @@ impl Nimbra {
             return;
         };
         let account = self.account_of(mail).to_string();
+        // Asked again, it would come as large, and each listing asks.
+        let key = (id, account);
+        if matches!(self.body_why.get(&key), Some(BodyFailure::TooLarge)) {
+            return;
+        }
+        let (id, account) = key;
         self.load_body(id, account, cx);
     }
 
@@ -4352,7 +4358,7 @@ impl Nimbra {
         };
         let generation = self.account_gen;
         self.body_failed.remove(&key);
-        self.body_gone.remove(&key);
+        self.body_why.remove(&key);
         let opened = key.clone();
         cx.notify();
         // Kept on this Mac and unchanged since: opened from there, at once and offline too;
@@ -4438,7 +4444,7 @@ impl Nimbra {
                         // A draft just saved may not be in its folder yet.
                         if none && messages.is_empty() && !draft {
                             this.body_failed.insert(key.clone());
-                            this.body_gone.insert(key.clone());
+                            this.body_why.insert(key.clone(), BodyFailure::Gone);
                             this.answer_waiting(&key, cx);
                             cx.notify();
                             return;
@@ -4478,12 +4484,20 @@ impl Nimbra {
                             this.recheck_kept(&account, checker, id.clone(), cx);
                         }
                         this.body_failed.insert(key.clone());
-                        // Said in the message's place, where trying again is no use.
-                        if mail::is_gone(&error) {
-                            this.body_gone.insert(key.clone());
-                            cx.notify();
-                        } else {
+                        // The account's or the connection's is said for the whole mailbox;
+                        // this conversation's own, in the message's place: the mailbox did
+                        // load.
+                        if error.is::<mail::Offline>()
+                            || error.is::<mail::SignedOut>()
+                            || this.limited(&account, &error)
+                        {
                             this.fail(error, cx);
+                        } else {
+                            if !mail::is_gone(&error) {
+                                eprintln!("nimbra: a conversation did not load: {error:#}");
+                            }
+                            this.body_why.insert(key.clone(), BodyFailure::of(&error));
+                            cx.notify();
                         }
                         this.answer_waiting(&key, cx);
                     }
@@ -5927,6 +5941,29 @@ fn same_conversation(mail: &Mail, id: &str) -> bool {
     mail.id
         .as_deref()
         .is_some_and(|own| mail::thread_of_row(own) == mail::thread_of_row(id))
+}
+
+/// Why a conversation's content did not load, where its messages would be.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum BodyFailure {
+    /// The server has it no more: nothing to try again.
+    Gone,
+    /// More than Nimbra reads (`mail::TooLarge`): it would be again.
+    TooLarge,
+    /// Anything else, in words.
+    Said(SharedString),
+}
+
+impl BodyFailure {
+    fn of(error: &anyhow::Error) -> Self {
+        if mail::is_gone(error) {
+            BodyFailure::Gone
+        } else if error.is::<mail::TooLarge>() {
+            BodyFailure::TooLarge
+        } else {
+            BodyFailure::Said(crate::app::error_text(error).into())
+        }
+    }
 }
 
 /// What a row opens to: a conversation's messages, or for a message listed on its own
