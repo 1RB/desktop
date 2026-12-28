@@ -383,5 +383,7 @@ reading-person-count =
     }
 # As above, when there are more than were counted.
 reading-person-count-over = More than { $n } other conversations
+# Over Automatic and the inbox categories: where their mail goes, picked on the card.
+reading-person-show-in = Always show in
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

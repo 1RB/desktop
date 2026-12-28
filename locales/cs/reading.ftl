@@ -385,5 +385,6 @@ reading-person-count =
        *[other] { $n } dalších konverzací
     }
 reading-person-count-over = Více než { $n } dalších konverzací
+reading-person-show-in = Vždy zobrazit v
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

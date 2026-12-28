@@ -347,5 +347,6 @@ reading-person-count =
        *[other] { $n } muuta keskustelua
     }
 reading-person-count-over = Yli { $n } muuta keskustelua
+reading-person-show-in = Näytä aina kohteessa
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

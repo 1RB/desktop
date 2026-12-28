@@ -2119,6 +2119,14 @@ pub struct Nimbra {
     /// was opened in.
     person_card: Option<person_card::PersonCard>,
     person_serial: u64,
+    /// Where someone's mail is to go, picked on their card and still to be made
+    /// (`sort_person`), and whether one is being made.
+    person_sorts: Vec<(
+        String,
+        Arc<mail::Client>,
+        Option<nimbra_core::sorting::Category>,
+    )>,
+    person_sorting: bool,
     person_file: Option<(String, mail::Attachment)>,
     /// How many conversations there are with the senders shown (`person_line`).
     person_counts: std::rc::Rc<std::cell::RefCell<person_line::Counts>>,
@@ -3054,6 +3062,8 @@ impl Nimbra {
             menu_dismissed: None,
             person_card: None,
             person_serial: 0,
+            person_sorts: Vec::new(),
+            person_sorting: false,
             person_file: None,
             person_counts: Default::default(),
             // NIMBRA_SCREEN=summary: the sample's summary open (screenshots).
@@ -6648,9 +6658,11 @@ impl Nimbra {
                     cx.stop_propagation();
                 }
             }))
-            .on_action(
-                cx.listener(|this, _: &crate::input::Copy, _, cx| this.copy_reader_selection(cx)),
-            )
+            .on_action(cx.listener(|this, _: &crate::input::Copy, _, cx| {
+                if !this.copy_card_pick(cx) {
+                    this.copy_reader_selection(cx)
+                }
+            }))
             .on_action(cx.listener(|this, _: &Next, _, cx| this.step(1, cx)))
             .on_action(cx.listener(|this, _: &Prev, _, cx| this.step(-1, cx)))
             .on_action(cx.listener(|this, _: &First, _, cx| this.step_to_end(false, cx)))

@@ -10,6 +10,7 @@
 - **Scam warnings before you accept a new sender.** The New senders lines over the inbox show the same warnings as an open email: a red shield and what is wrong when it is strong, a small amber shield when it is not. Point at the name for the reasons and the real address. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **A quick action's key works in a message's own window**, on that window's conversation. Thanks, [kurrat](https://github.com/kurrat).
 - **Copy, paste and cut with Ctrl+Insert, Shift+Insert and Shift+Delete** in text fields on Windows and Linux. Ctrl+Insert also copies text selected in an email. Thanks, [kurrat](https://github.com/kurrat).
+- **Do more from a person's card.** Copy their name or address, click their initials to pick the color behind them, and choose where their mail goes with **Always show in**, where your inbox is sorted into categories. Thanks, [kwinchester531](https://github.com/kwinchester531).
 
 ### Changed
 

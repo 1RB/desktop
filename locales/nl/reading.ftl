@@ -347,5 +347,6 @@ reading-person-count =
        *[other] { $n } andere gesprekken
     }
 reading-person-count-over = Meer dan { $n } andere gesprekken
+reading-person-show-in = Altijd tonen in
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

@@ -368,5 +368,6 @@ reading-person-count =
        *[other] { $n } інших розмов
     }
 reading-person-count-over = Понад { $n } інших розмов
+reading-person-show-in = Завжди показувати в
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

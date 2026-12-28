@@ -358,5 +358,6 @@ reading-person-count =
        *[other] { $n } de alte conversații
     }
 reading-person-count-over = Peste { $n } de alte conversații
+reading-person-show-in = Afișează mereu în
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

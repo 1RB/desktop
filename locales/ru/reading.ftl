@@ -368,5 +368,6 @@ reading-person-count =
        *[other] { $n } других цепочек
     }
 reading-person-count-over = Более { $n } других цепочек
+reading-person-show-in = Всегда показывать в
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

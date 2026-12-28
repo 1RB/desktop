@@ -350,5 +350,6 @@ reading-person-count =
        *[other] { $n } biseda të tjera
     }
 reading-person-count-over = Më shumë se { $n } biseda të tjera
+reading-person-show-in = Shfaq gjithmonë te
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

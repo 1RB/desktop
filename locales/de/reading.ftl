@@ -347,5 +347,6 @@ reading-person-count =
        *[other] { $n } weitere Konversationen
     }
 reading-person-count-over = Mehr als { $n } weitere Konversationen
+reading-person-show-in = Immer anzeigen in
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

@@ -336,5 +336,6 @@ reading-person-count =
        *[other] 另外 { $n } 个对话
     }
 reading-person-count-over = 另外超过 { $n } 个对话
+reading-person-show-in = 始终显示在
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }：{ $text }

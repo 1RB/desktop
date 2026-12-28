@@ -336,5 +336,6 @@ reading-person-count =
        *[other] 다른 대화 { $n }개
     }
 reading-person-count-over = 다른 대화 { $n }개 이상
+reading-person-show-in = 항상 표시할 위치
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }

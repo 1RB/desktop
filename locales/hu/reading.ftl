@@ -346,5 +346,6 @@ reading-person-count =
        *[other] { $n } további beszélgetés
     }
 reading-person-count-over = Több mint { $n } további beszélgetés
+reading-person-show-in = Mindig itt jelenjen meg
 # The latest message's text, after who wrote it: a first name, or "You".
 reading-person-said = { $name }: { $text }
