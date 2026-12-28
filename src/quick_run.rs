@@ -717,6 +717,9 @@ impl Nimbra {
         if leaving.is_empty() {
             return;
         }
+        // From a row's menu on that row alone: nothing else opens (`aside`). Asked
+        // before the picked ones that leave too (a reminder's whole conversation) are dropped.
+        let aside = self.aside().is_some();
         self.picked.retain(|row| !leaving.contains(row));
         if self.picked.len() < 2 {
             self.picked.clear();
@@ -735,7 +738,10 @@ impl Nimbra {
             .copied()
             .or_else(|| self.visible().first().copied())
             .unwrap_or(0);
-        self.after_removed(cx);
+        match aside {
+            true => self.load_selected(cx),
+            false => self.after_removed(cx),
+        }
     }
 
     /// The snooze `mail` has now.
