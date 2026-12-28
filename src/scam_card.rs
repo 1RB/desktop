@@ -323,6 +323,15 @@ impl Nimbra {
             .find(|(header, ..)| !self.scam_own(account, header))
     }
 
+    /// The place in a conversation (0 the latest, k + 1 is `earlier[k]`) of the message a
+    /// warning is about: the one `scam_message` reads.
+    pub(super) fn scam_place(&self, m: &Mail) -> Option<usize> {
+        let account = self.account_of(m);
+        std::iter::once(&m.header)
+            .chain(m.earlier.iter().map(|e| &e.header))
+            .position(|header| !self.scam_own(account, header))
+    }
+
     /// What the checks find in a conversation (`scam_message`), worked out once for it. For
     /// a row whose messages aren't read yet, from what the list knows of its sender. None
     /// for the account's own mail, Drafts and sample data.
@@ -506,16 +515,17 @@ impl Nimbra {
         if verdict.level == Level::Quiet {
             let line: SharedString = format!("{} {}", t!("scam-careful"), reasons.join(" ")).into();
             return Some(
-                div().child(
+                super::reading::notice(t, Some(t.amber)).child(
                     div()
                         .id("scam-line")
+                        .flex_1()
+                        .min_w(dp(0.))
                         .role(gpui::Role::Label)
                         .aria_value(line.clone())
                         .flex()
                         .items_start()
-                        .gap(dp(6.))
-                        .text_color(t.amber)
-                        .child(icon("shield-alert", 14., t.amber).mt(dp(2.)))
+                        .gap(dp(12.))
+                        .child(icon("shield-alert", 18., t.amber).mt(dp(1.)))
                         .child(div().flex_1().min_w(dp(0.)).child(line)),
                 ),
             );
@@ -533,16 +543,8 @@ impl Nimbra {
         let spam = ((sender, authenticity), m.clone());
         let can_spam = self.scam_can_spam(m);
         Some(
-            div()
-                .flex()
+            super::reading::notice(t, Some(t.rose))
                 .items_start()
-                .gap(dp(12.))
-                .px(dp(16.))
-                .py(dp(14.))
-                .rounded(dp(12.))
-                .bg(t.rose.opacity(0.10))
-                .border_1()
-                .border_color(t.rose.opacity(0.4))
                 .child(icon("shield-alert", 18., t.rose).mt(dp(1.)))
                 .child(
                     div()
