@@ -8,14 +8,47 @@ use nimbra_core::testing::Fake;
 use std::sync::{Mutex, MutexGuard};
 
 /// Held by a test while its app is open: the app's files are the run's (its settings, its
-/// stores), so one app at a time, each on folders as a new install has them.
-pub(super) type OneApp = MutexGuard<'static, ()>;
+/// stores), so one app at a time, each on folders as a new install has them. Dropped, it
+/// closes the app.
+pub(super) struct OneApp {
+    app: Option<gpui::TestAppContext>,
+    _one: MutexGuard<'static, ()>,
+}
+
+impl OneApp {
+    /// `app` is closed with this. Left open, GPUI keeps a test's windows until the process
+    /// ends, and they keep their accounts' databases: over a thousand of them, past the
+    /// files macOS lets a process have open.
+    fn closes(&mut self, app: &gpui::TestAppContext) {
+        self.app = Some(app.clone());
+    }
+}
+
+impl Drop for OneApp {
+    fn drop(&mut self) {
+        // A failed test has said why: a second panic here would end the whole run.
+        if std::thread::panicking() {
+            return;
+        }
+        let Some(app) = self.app.take() else {
+            return;
+        };
+        // The windows first, so that no app is left to wait for its mail as it quits.
+        app.update(|cx| {
+            for window in cx.windows() {
+                let _ = window.update(cx, |_, window, _| window.remove_window());
+            }
+        });
+        app.quit();
+    }
+}
 
 /// The app's window, as `main` opens it, on the sample mail.
 pub(super) fn open(
     app: &mut gpui::TestAppContext,
 ) -> (OneApp, Entity<Nimbra>, &mut gpui::VisualTestContext) {
-    let one = one_app();
+    let mut one = one_app();
+    one.closes(app);
     let (nimbra, cx) = window(app);
     (one, nimbra, cx)
 }
@@ -198,7 +231,8 @@ pub(super) fn launched_after<'a>(
     Entity<Nimbra>,
     &'a mut gpui::VisualTestContext,
 ) {
-    let one = one_app();
+    let mut one = one_app();
+    one.closes(app);
     let mut settings = crate::settings::Settings::default();
     let mut ids = Vec::new();
     for fake in servers {
@@ -242,7 +276,21 @@ pub(super) fn one_app() -> OneApp {
     // Keys a test changed in Settings › Shortcuts are the process's own: back to the defaults.
     crate::shortcuts::set_current(Default::default());
     crate::quick_actions::set_current(Default::default());
-    one
+    OneApp {
+        app: None,
+        _one: one,
+    }
+}
+
+#[test]
+fn an_app_closes_with_its_test() {
+    let mut app = gpui::TestAppContext::single();
+    let server = Fake::new("me@example.com");
+    let (one, _ids, nimbra, _cx) = launched_with(&mut app, &[server]);
+    let left = nimbra.downgrade();
+    drop(nimbra);
+    drop(one);
+    assert!(left.upgrade().is_none());
 }
 
 /// The app's window signed in to `fake`'s account, as it is at launch once the keychain
@@ -6502,7 +6550,8 @@ fn launched_dedup<'a>(
     Entity<Nimbra>,
     &'a mut gpui::VisualTestContext,
 ) {
-    let one = one_app();
+    let mut one = one_app();
+    one.closes(app);
     let mut settings = crate::settings::Settings::default();
     let mut ids = Vec::new();
     for fake in servers {
