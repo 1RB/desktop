@@ -18,6 +18,7 @@
 - **Ctrl+Backspace deletes one word on Windows and Linux.** It emptied the field up to the cursor. Ctrl+Delete, Ctrl+← / Ctrl+→ and Ctrl+Shift+← / Ctrl+Shift+→ go by word too, in every text field.
 - **Home and End go to the ends of the line you are on** in fields of several lines, such as private notes, not of the whole text. Ctrl+Home and Ctrl+End (⌘↑ and ⌘↓ on a Mac) go to the ends of the text.
 - **Open menus and cards follow the theme.** Switch between light and dark with the shortcut while a sender's card, a menu or a notice is open, and it changes with the rest of the window.
+- **A message goes out even when the first save of its draft never answers.** It stayed on "Sending…" until that save ended, which could take a minute or more. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - A reply on its way shows the picture in your signature instead of an empty frame. Thanks, [corentinclichy](https://github.com/corentinclichy).
 
 ## [0.1.89] - 2026-12-28
