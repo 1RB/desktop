@@ -10,7 +10,8 @@
 
 ### Changed
 
-- **The first download of your mail is much faster on IMAP accounts.** Nimbra no longer pauses between batches, unless the server asks it to slow down.
+- **The first download of your mail is 12 to 19 times faster on IMAP accounts.** In our test, 20,000 emails in one account took 18 seconds instead of 5 and a half minutes, and 66,000 in 15 accounts took 28 seconds instead of more than 5 and a half minutes. How fast it is for you depends on your mail server and connection.
+- Downloading your mail uses less of the processor, and mailboxes and conversations load faster from your computer.
 - Loading more mail or sending a message in one account no longer holds up the download of older mail in the others.
 - Making your first Space with every account in it no longer adds an empty Personal beside it. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **AI summaries keep the details that matter.** They start with where things stand and what you need to do, by when, with names, amounts and dates kept, and warn you when an email looks like a scam. Points show as bullets and to-dos in bold, and the summary is in the language you use Nimbra in. Thanks, [kwinchester531](https://github.com/kwinchester531).
