@@ -2024,7 +2024,7 @@ impl Nimbra {
 
     /// What a list said to `leave_list`. After a no, the button opens its page instead;
     /// when it could not be reached, the button asks again.
-    fn list_answered(
+    pub(super) fn list_answered(
         &mut self,
         link: String,
         result: anyhow::Result<()>,
@@ -2032,17 +2032,32 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         let site = site_of(&link);
+        let no = result.as_ref().err().map(|error| {
+            if error.is::<nimbra_core::unsubscribe::Refused>() {
+                subscriptions::Why::Refused
+            } else {
+                subscriptions::Why::Unreached
+            }
+        });
+        // Asked from the Subscriptions page, its line there says what came of it.
+        let alone = !self.subscription_answered(&link, no, cx);
         match result {
             Ok(()) => {
-                self.say_in(host, t!("reading-unsubscribe-sent", host = site));
+                if alone {
+                    self.say_in(host, t!("reading-unsubscribe-sent", host = site));
+                }
                 self.unsubscribing.insert(link, Leaving::Left);
             }
             Err(error) if error.is::<nimbra_core::unsubscribe::Refused>() => {
-                self.say_failure_in(host, t!("reading-unsubscribe-refused", host = site));
+                if alone {
+                    self.say_failure_in(host, t!("reading-unsubscribe-refused", host = site));
+                }
                 self.unsubscribing.insert(link, Leaving::Refused);
             }
             Err(error) => {
-                self.say_failure_in(host, crate::app::error_text(&error));
+                if alone {
+                    self.say_failure_in(host, crate::app::error_text(&error));
+                }
                 self.unsubscribing.remove(&link);
             }
         }
@@ -2323,7 +2338,11 @@ impl Nimbra {
     /// unread conversation instead, and with none open yet, the one lit for it
     /// (`space_start`).
     pub(super) fn page_message(&mut self, down: bool, cx: &mut Context<Self>) {
-        if self.palette || self.pane == Pane::Sidebar || self.visible().is_empty() {
+        if self.palette
+            || self.pane == Pane::Sidebar
+            || self.visible().is_empty()
+            || self.subscriptions.is_open()
+        {
             return;
         }
         // Files, its list in view: Space looks at the file the keys are on.
@@ -3523,6 +3542,10 @@ impl Nimbra {
         reply: Option<(usize, AnyElement)>,
         cx: &mut Context<Self>,
     ) -> Div {
+        let in_pane = matches!(conv.selectable.place, super::selection::Place::Main(_));
+        if !in_pane || self.opened_in_pane(conv.mail) {
+            self.note_shown(conv.mail);
+        }
         let (id, account) = self.thread_key(conv.mail);
         conv.stops
             .begin(&format!("{account}\n{id}"), conv.to_latest.0);

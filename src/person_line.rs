@@ -303,6 +303,10 @@ impl Nimbra {
             t!("reading-unsubscribe")
         };
         let account = mail.account.clone();
+        let from = (
+            self.account_of(mail).to_string(),
+            mail.header.from.address.clone(),
+        );
         let hover = t.hover;
         Some(
             div()
@@ -334,7 +338,7 @@ impl Nimbra {
                     cx.stop_propagation();
                     let host = message_window_of(window);
                     if one_click {
-                        this.leave_list(&link, host, cx)
+                        this.leave_from_mail(&link, (&from.0, &from.1), host, cx)
                     } else {
                         this.unsubscribe(&link, account.clone(), host, cx)
                     }
