@@ -6,6 +6,7 @@
 
 - **Undo and redo in every text field.** ⌘Z (Ctrl+Z on Windows and Linux) takes back what you typed, deleted or pasted, a word at a time, and ⇧⌘Z (Ctrl+Shift+Z or Ctrl+Y) does it again. In a field you have not typed in, it still undoes the last thing you did to your mail. Password fields keep nothing to undo.
 - **Run a quick action from the right-click menu.** Right-click a conversation in the list and choose **Quick actions**. It runs on that conversation, or on all those you selected if it is one of them, and the one you have open stays open. Thanks, [kurrat](https://github.com/kurrat).
+- **Scam warnings before you accept a new sender.** The New senders lines over the inbox show the same warnings as an open email: a red shield and what is wrong when it is strong, a small amber shield when it is not. Point at the name for the reasons and the real address. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **A quick action's key works in a message's own window**, on that window's conversation. Thanks, [kurrat](https://github.com/kurrat).
 - **Copy, paste and cut with Ctrl+Insert, Shift+Insert and Shift+Delete** in text fields on Windows and Linux. Ctrl+Insert also copies text selected in an email. Thanks, [kurrat](https://github.com/kurrat).
 
