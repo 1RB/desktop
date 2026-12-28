@@ -47,6 +47,7 @@
 - An address typed in To becomes a recipient when you click another field or open Cc and Bcc.
 - Your own replies show your initials, not the other person's.
 - Selecting text past the edge of a one-line field scrolls it, and a click near the edge shows more of the text there.
+- In the New Space sheet, the focus ring around an account has the same space on every side.
 - Words found by a search are easy to read in every theme.
 - Notices no longer cover the account form or the sync card, "Sent" is not said twice, and the count beside Drafts follows a draft you save.
 - Dates, buttons, labels and hints fit in small windows and longer languages, in the reader, the composer, Scheduled, search, Snooze and Settings.
