@@ -505,6 +505,7 @@ fn page_skeleton(t: &Theme, named: bool, narrow: bool) -> AnyElement {
         .debug_selector(|| "subscriptions-loading".into())
         .role(Role::Status)
         .aria_label(t!("subscriptions-reading"))
+        .aria_live(gpui::Live::Polite)
         .child(waved(0, head))
         .children(senders)
         .into_any_element()
@@ -1716,6 +1717,7 @@ impl Nimbra {
                                     .id("subscriptions-none")
                                     .role(Role::Status)
                                     .aria_label(words.clone())
+                                    .aria_live(gpui::Live::Polite)
                                     .pt(dp(16.))
                                     .text_color(t.text2)
                                     .child(words),
@@ -2059,6 +2061,7 @@ impl Nimbra {
                 .id(id)
                 .role(Role::Status)
                 .aria_label(words.clone())
+                .aria_live(gpui::Live::Polite)
                 .flex()
                 .flex_col()
                 .flex_1()
@@ -2382,6 +2385,8 @@ impl Nimbra {
             .when(on, |d| d.bg(t.selected))
             .aria_label(said)
             .aria_selected(lit)
+            // As a row of the list: what the keys are on is said as focused.
+            .when(lit && self.list_has_keys(), |d| d.aria_active_descendant())
             .map(|d| {
                 if !pickable {
                     return d.role(Role::Group);
@@ -2556,6 +2561,8 @@ impl Nimbra {
             .role(Role::Group)
             .aria_label(crate::a11y::spoken_join([who.as_ref(), under.as_ref()]))
             .aria_selected(lit)
+            // As a row of the list: what the keys are on is said as focused.
+            .when(lit && self.list_has_keys(), |d| d.aria_active_descendant())
             .flex()
             .mx(dp(-ROW_PAD))
             .px(dp(ROW_PAD - 1.))

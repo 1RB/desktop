@@ -1068,6 +1068,31 @@ fn its_row_moves_and_resets_as_a_mailbox_does() {
 }
 
 #[test]
+fn a_screen_reader_hears_the_sender_the_keys_are_on() {
+    use crate::app::a11y_tests::{A11yTree, screen_reader_on};
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    page(&nimbra, cx, "https://list.example/u");
+    let both: &[Sender<'_>] = &[
+        ("a", (5, 5, 0), "one://a.example/u", &[]),
+        ("b", (4, 4, 0), "one://b.example/u", &[]),
+    ];
+    senders(&nimbra, cx, both);
+    screen_reader_on(cx);
+    let said = |cx: &mut gpui::VisualTestContext, name: &str| {
+        cx.run_until_parked();
+        let focused = A11yTree::of(cx).focused().expect("a node said as focused");
+        assert_eq!(focused.role(), "CheckBox");
+        let label = focused.label().unwrap_or_default().to_string();
+        assert!(label.starts_with(name), "{label}");
+    };
+    cx.simulate_keystrokes("j");
+    said(cx, "a");
+    cx.simulate_keystrokes("j");
+    said(cx, "b");
+}
+
+#[test]
 fn a_part_folds_and_can_still_be_ticked_whole() {
     let mut app = gpui::TestAppContext::single();
     let (_one, nimbra, cx) = signed_in(&mut app, inbox());
