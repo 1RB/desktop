@@ -11,6 +11,7 @@
 - **Put labels and folders back in order.** Right-click one in the sidebar and choose **Reset Labels order** or **Reset Folders order** to list them by name again. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Save all of a message's attachments at once.** **Save all** comes after them when there are two or more, and **Save all attachments** is in the message's ⋯ menu. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Drag an attachment onto a draft** to attach it, from a message or from Files. On a Mac and on Linux with Wayland, drag it out to a folder or the desktop to save it there. In Files, those you picked go together. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **More ways to search, on every account.** Group words with brackets, as in `subject:(invoice receipt)`, or find any of them with `{from:amy from:david}`. `list:`, `deliveredto:`, `larger:10M` and `smaller:500K` work outside Gmail too, and `+word` asks for that exact word. Filters take them all. Thanks, [kwinchester531](https://github.com/kwinchester531).
 
 ### Changed
 
@@ -36,6 +37,11 @@
 - **"Sending…" no longer waits on a slow draft.** A message sent while its draft was being saved over an earlier one waited for that save, however long it took. On IMAP and Microsoft accounts it now goes after about three seconds. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - A draft's copy in Drafts shows the signature's picture as soon as you close it, instead of a broken image until it was read again. Thanks, [kua8](https://github.com/kua8).
 - **Screen readers read the questions in Settings as they open**, such as **Sign out** and **Delete signature**, with everything they say. The one before a backup is imported also fits a narrow window. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Your own replies stay in Sent on IMAP accounts.** Filing a conversation in a folder, giving it a label, or bringing it back to the inbox also moved or copied the replies you had sent in it. Thanks, [corentinclichy](https://github.com/corentinclichy) and [kurrat](https://github.com/kurrat).
+- **Fewer notices among the newsletters** on accounts other than Gmail. A transfer, an address to confirm, a sign-in link, a signed contract or new terms now goes to Notifications. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **"You don't usually get email from" shows less often** for senders you know, on servers that check a message's sender without writing down a DMARC result. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- A reply begun in Zoho Mail keeps its signature above the quoted message when you open its draft. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Pictures inside an email show when their sender labels them wrongly**, such as a biller's logo or a photo sent as `image/jpg`. Emails already on your computer with one missing are downloaded again once. Thanks, El_Duderito (Discord), for the report.
 
 ## [0.1.90] - 2026-12-29
 
