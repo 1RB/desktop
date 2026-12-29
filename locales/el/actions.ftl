@@ -59,6 +59,9 @@ actions-menu-nowhere = Δεν υπάρχει ακόμη πού να μετακι
 actions-menu-copy = Αντιγραφή
 actions-menu-open-link = Άνοιγμα συνδέσμου
 actions-menu-copy-link = Αντιγραφή συνδέσμου
+actions-menu-save-image = Αποθήκευση εικόνας ως…
+actions-menu-copy-image = Αντιγραφή εικόνας
+actions-menu-open-image = Άνοιγμα εικόνας
 actions-menu-copy-nimbra-link = Αντιγραφή συνδέσμου Nimbra
 actions-link-copied = Ο σύνδεσμος αντιγράφηκε
 actions-address-copied = Η διεύθυνση αντιγράφηκε
@@ -243,6 +246,7 @@ actions-menu-conversation-a11y = Ενέργειες συζήτησης
 actions-menu-mailbox-a11y = Ενέργειες γραμματοκιβωτίου
 actions-menu-account-a11y = Ενέργειες λογαριασμού
 actions-menu-label-a11y = Ενέργειες ετικέτας
+actions-menu-image-a11y = Ενέργειες εικόνας
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Προηγούμενος μήνας
 actions-snooze-next-month-a11y = Επόμενος μήνας

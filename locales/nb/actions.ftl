@@ -59,6 +59,9 @@ actions-menu-nowhere = Ingen steder å flytte dette til ennå.
 actions-menu-copy = Kopier
 actions-menu-open-link = Åpne lenke
 actions-menu-copy-link = Kopier lenke
+actions-menu-save-image = Lagre bilde som…
+actions-menu-copy-image = Kopier bilde
+actions-menu-open-image = Åpne bilde
 actions-menu-copy-nimbra-link = Kopier Nimbra-lenke
 actions-link-copied = Lenken er kopiert
 actions-address-copied = Adressen er kopiert
@@ -243,6 +246,7 @@ actions-menu-conversation-a11y = Handlinger for samtale
 actions-menu-mailbox-a11y = Handlinger for postkasse
 actions-menu-account-a11y = Handlinger for konto
 actions-menu-label-a11y = Handlinger for etikett
+actions-menu-image-a11y = Handlinger for bilde
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Forrige måned
 actions-snooze-next-month-a11y = Neste måned

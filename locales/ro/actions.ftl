@@ -60,6 +60,9 @@ actions-menu-nowhere = Încă nu există unde să mutați asta.
 actions-menu-copy = Copiază
 actions-menu-open-link = Deschide linkul
 actions-menu-copy-link = Copiază linkul
+actions-menu-save-image = Salvează imaginea ca…
+actions-menu-copy-image = Copiază imaginea
+actions-menu-open-image = Deschide imaginea
 actions-menu-copy-nimbra-link = Copiază linkul Nimbra
 actions-link-copied = Link copiat
 actions-address-copied = Adresă copiată
@@ -247,6 +250,7 @@ actions-menu-conversation-a11y = Acțiuni pentru conversație
 actions-menu-mailbox-a11y = Acțiuni pentru căsuță
 actions-menu-account-a11y = Acțiuni pentru cont
 actions-menu-label-a11y = Acțiuni pentru etichetă
+actions-menu-image-a11y = Acțiuni pentru imagine
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Luna anterioară
 actions-snooze-next-month-a11y = Luna următoare

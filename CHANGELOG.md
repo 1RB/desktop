@@ -6,6 +6,7 @@
 
 - **Subscriptions in the sidebar.** The page has its own row, under Gatekeeper or your inbox, so you can open it without inbox categories. The button over Newsletters still goes there. Right-click the row to hide it. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Put a copy in a folder with a quick action.** **Also copy to**, a new step in Settings › Shortcuts › Quick actions, files the conversation in a second folder (a second label on Gmail), whether the action leaves it where it is, archives it or moves it. Undo takes the copy away. Where a server keeps each email in one folder, as Zoho Mail and Proton Mail Bridge do, nothing is copied and Nimbra says why. Thanks, [kurrat](https://github.com/kurrat).
+- **Save, copy or open a picture in an email.** Right-click it for **Save image as…**, **Copy image** and **Open image**. It is saved and opened as it was sent, in its own size and format, and copied as a PNG, which every app can paste. In the reader view, `Tab` to the picture and `↵` opens the same menu.
 
 ### Changed
 
