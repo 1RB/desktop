@@ -1310,11 +1310,12 @@ mod tests {
             around(&bar(&one, &none, &[])),
             (done.clone(), files.clone())
         );
-        // An order dragged before it was in one: over Files, wherever that was put.
+        // An order dragged before it was in one: over Files, wherever that was put (here
+        // first, under Gatekeeper, as the inbox is among the categories).
         let old = named(&["files", "sent"]);
         assert_eq!(
             around(&bar(&one, &old, &[])),
-            (Row::Section("mailbox"), files)
+            (Row::Mailbox(View::Screener), files)
         );
         // Files hidden, it is where that would be.
         let hidden = ["files".to_string()];
