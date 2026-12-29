@@ -36,6 +36,7 @@
 - **Nimbra says why Gmail can't archive** while All Mail is hidden from IMAP and no label is chosen for Archive, and what to turn on in Gmail. Done looked like it worked, and the mail stayed in the inbox. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - On a Mac, a swipe on a conversation that the system interrupts puts it back in place, instead of marking it done or deleting it.
 - **Change a draft's From and it moves.** Its row leaves the Drafts it was in at once, instead of staying beside the new one. If the old draft could not be deleted, Nimbra says so. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Edit opens a draft while you write another message.** It did nothing. The message you were writing is saved to Drafts, and Undo brings it back. Thanks, [MDrueke](https://github.com/MDrueke).
 - A draft opened again takes the signature of the account you change From to. It could keep the old account's, taken for one you had edited. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Add a signature** under a message puts in the signature of the address it is from with one click. It opened a menu first; it still does when the account has several and no default. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - Deleting a draft from the list closes its composer, instead of leaving it open over the list. Thanks, [corentinclichy](https://github.com/corentinclichy).
