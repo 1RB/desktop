@@ -2260,7 +2260,8 @@ impl Nimbra {
             let row = self
                 .cursor_on(row, t, &cursor, SidebarRow::Subscriptions, open, NAV_RADIUS)
                 .into_any_element();
-            self.fold_row("mailbox", open, row_key(Listed::Subscriptions), row)
+            // A number of its own among the folding rows: `row_key`'s is too large to add to.
+            self.fold_row("mailbox", open, 931, row)
         };
         let section_rows = |key: &'static str| -> Vec<AnyElement> {
             let mut rows = Vec::new();
