@@ -61,6 +61,9 @@ actions-menu-nowhere = Поки немає куди це перемістити.
 actions-menu-copy = Копіювати
 actions-menu-open-link = Відкрити посилання
 actions-menu-copy-link = Копіювати посилання
+actions-menu-save-image = Зберегти зображення як…
+actions-menu-copy-image = Копіювати зображення
+actions-menu-open-image = Відкрити зображення
 actions-menu-copy-nimbra-link = Копіювати посилання Nimbra
 actions-link-copied = Посилання скопійовано
 actions-address-copied = Адресу скопійовано
@@ -249,6 +252,7 @@ actions-menu-conversation-a11y = Дії з розмовою
 actions-menu-mailbox-a11y = Дії зі скринькою
 actions-menu-account-a11y = Дії з обліковим записом
 actions-menu-label-a11y = Дії з міткою
+actions-menu-image-a11y = Дії із зображенням
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Попередній місяць
 actions-snooze-next-month-a11y = Наступний місяць

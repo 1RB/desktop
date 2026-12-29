@@ -1035,6 +1035,15 @@ pub(crate) fn preview_dir(account: &str) -> anyhow::Result<std::path::PathBuf> {
     previews_in(&previews_root(), account)
 }
 
+/// A folder of its own for a picture opened from a mail of `account`; the sample mail's has
+/// no account to keep it under.
+pub(super) fn opened_dir(account: &str, demo: bool) -> anyhow::Result<std::path::PathBuf> {
+    if demo {
+        return private_folder_in(&previews_root());
+    }
+    preview_dir(account)
+}
+
 fn previews_in(root: &std::path::Path, account: &str) -> anyhow::Result<std::path::PathBuf> {
     let folder =
         account_previews(root, account).ok_or_else(|| anyhow::anyhow!("unexpected account id"))?;
@@ -2809,15 +2818,75 @@ impl Nimbra {
                     if let Some(height) = height {
                         picture = picture.h(dp(*height as f32));
                     }
-                    // A picture, named by its description when it has one.
-                    div()
+                    let menu = std::rc::Rc::new({
+                        let (src, alt) = (src.clone(), alt.clone());
+                        let account = Some(account.to_string()).filter(|id| !id.is_empty());
+                        move |this: &mut Self,
+                              at: gpui::Point<gpui::Pixels>,
+                              window: &mut Window,
+                              cx: &mut Context<Self>| {
+                            let image = super::image_menu::MailImage {
+                                src: src.clone(),
+                                alt: alt.clone(),
+                                account: account.clone(),
+                                window: window.window_handle(),
+                            };
+                            this.open_image_menu(image, at, window, cx);
+                        }
+                    });
+                    let (right, press, key, show) =
+                        (menu.clone(), menu.clone(), menu.clone(), menu);
+                    // Where it is drawn: a menu opened without the pointer goes under it.
+                    let drawn = std::rc::Rc::new(std::cell::Cell::new(gpui::Point::default()));
+                    let (noted, key_at, show_at) = (drawn.clone(), drawn.clone(), drawn);
+                    // A picture, named by its description when it has one. Its menu opens
+                    // with a right-click, and from the keyboard as one of the reader's stops.
+                    let picture = div()
                         .id(("image-block", id))
                         .role(gpui::Role::Image)
                         .when(!alt.trim().is_empty(), |d| {
                             d.aria_label(alt.trim().to_string())
                         })
+                        .reader_stop(self.key_stop(("image-block", id), cx), 10., t.violet)
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                                right(this, event.position, window, cx);
+                                cx.stop_propagation();
+                            }),
+                        )
+                        .on_click(
+                            cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                                // Return or Space; a plain click does nothing.
+                                if let gpui::ClickEvent::Keyboard(_) = event {
+                                    press(this, event.position(), window, cx);
+                                }
+                            }),
+                        )
+                        // Shift+F10 or the Menu key on it.
+                        .on_action(cx.listener(
+                            move |this, _: &super::keyboard_menus::ContextMenu, window, cx| {
+                                key(this, key_at.get(), window, cx);
+                            },
+                        ))
+                        .relative()
+                        .min_w(dp(0.))
                         .child(picture)
-                        .into_any_element()
+                        .child(
+                            gpui::canvas(
+                                move |bounds, _, _| noted.set(bounds.bottom_left()),
+                                |_, _, _, _| {},
+                            )
+                            .absolute()
+                            .inset_0(),
+                        );
+                    let picture = super::keyboard_menus::on_show_menu(
+                        picture,
+                        cx,
+                        move |this, window, cx| show(this, show_at.get(), window, cx),
+                    );
+                    // No wider than the picture, so only the picture itself has the menu.
+                    div().flex().child(picture).into_any_element()
                 }
                 // Not loaded (held back, on its way or failed): nothing, unless it has
                 // words of its own. The strip above says the images are held back.

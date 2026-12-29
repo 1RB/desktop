@@ -600,6 +600,7 @@ impl Nimbra {
                 account,
                 window,
             } => self.open_web_link(link, account, window, cx),
+            Event::MailImage { image, act } => self.image_picked(image, act, cx),
             Event::Mailto {
                 link,
                 account,

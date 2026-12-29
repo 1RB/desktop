@@ -146,6 +146,8 @@ mod diagnostics;
 #[path = "drag_labels.rs"]
 mod drag_labels;
 // Right-click menus and dragging in the sidebar, from the keyboard.
+#[path = "image_menu.rs"]
+pub(crate) mod image_menu;
 #[path = "keyboard_menus.rs"]
 pub(crate) mod keyboard_menus;
 // Conversations dragged from the list onto the sidebar.
@@ -2239,6 +2241,8 @@ pub struct Nimbra {
     brief_shown: bool,
     /// The reader a right-click opened the Copy menu in, and its window.
     copy_from: Option<(selection::Place, gpui::AnyWindowHandle)>,
+    /// The picture whose menu is open in the reader (`open_image_menu`).
+    image_menu: Option<image_menu::MailImage>,
     /// What a right-click in an email offers (`open_email_menu`), while its menu is open.
     #[cfg(target_os = "linux")]
     email_menu: Option<crate::webview::wpe::EmailMenu>,
@@ -3179,6 +3183,7 @@ impl Nimbra {
             // NIMBRA_SCREEN=summary: the sample's summary open (screenshots).
             brief_shown: screen == "summary",
             copy_from: None,
+            image_menu: None,
             #[cfg(target_os = "linux")]
             email_menu: None,
             from_anchor: Default::default(),

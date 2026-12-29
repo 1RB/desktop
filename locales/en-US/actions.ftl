@@ -63,6 +63,10 @@ actions-menu-nowhere = Nowhere to move this to yet.
 actions-menu-copy = Copy
 actions-menu-open-link = Open link
 actions-menu-copy-link = Copy link
+# Right-click on a picture in an email.
+actions-menu-save-image = Save image as…
+actions-menu-copy-image = Copy image
+actions-menu-open-image = Open image
 # A message's ⋯ and a row's right-click menu: its nimbra:// link, which opens it in Nimbra.
 actions-menu-copy-nimbra-link = Copy Nimbra link
 # Said once the link to an email (`nimbra://message/…`) is copied.
@@ -255,6 +259,7 @@ actions-menu-conversation-a11y = Conversation actions
 actions-menu-mailbox-a11y = Mailbox actions
 actions-menu-account-a11y = Account actions
 actions-menu-label-a11y = Label actions
+actions-menu-image-a11y = Image actions
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Previous month
 actions-snooze-next-month-a11y = Next month

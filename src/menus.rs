@@ -204,6 +204,7 @@ impl Menu {
             Menu::Templates => t!("compose-templates"),
             Menu::Answer => t!("compose-answer-tip"),
             Menu::Copy | Menu::Email => t!("actions-menu-copy"),
+            Menu::Image => t!("actions-menu-image-a11y"),
             Menu::Ai(_) => t!("settings-ai-on"),
             Menu::Queue => t!("queue-title"),
             Menu::AvatarColor(_) => t!("actions-menu-avatar-color"),
@@ -257,6 +258,8 @@ pub(super) enum Menu {
     Answer,
     /// Right-click on the reader's text: Copy (`copy_from` says which reader).
     Copy,
+    /// Right-click on a picture in the reader (`image_menu`): Save as, Copy and Open.
+    Image,
     /// Right-click in an email the app draws (Linux's WPE views): Copy, its link's items,
     /// Select all (`email_menu`).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -3305,6 +3308,9 @@ impl Nimbra {
                 self.ai_menu_items(page, &t)
             }
             Menu::Email => self.email_menu_items(&t),
+            Menu::Image => super::image_menu::ImageAct::ALL
+                .map(|act| (act.icon(), act.label(), t.text2))
+                .to_vec(),
             // The one the sender goes to has a tick (the one that holds the category they
             // were put in): Automatic when none was picked.
             Menu::Category(at) => {
@@ -3863,6 +3869,7 @@ impl Nimbra {
             | Menu::Category(_)
             | Menu::Copy
             | Menu::Email
+            | Menu::Image
             | Menu::Ai(_) => (
                 self.menu_at.0.min(from_screen(viewport.width) - width - 8.),
                 self.menu_at
@@ -5102,6 +5109,13 @@ impl Nimbra {
                     menu.pick(item, cx);
                 }
             }
+            (Menu::Image, index) => {
+                if let Some(image) = self.image_menu.take()
+                    && let Some(act) = super::image_menu::ImageAct::ALL.get(index)
+                {
+                    self.image_picked(image, *act, cx);
+                }
+            }
             // Only Linux draws emails itself and opens this menu.
             #[cfg(not(target_os = "linux"))]
             (Menu::Email, _) => {}
@@ -5199,6 +5213,7 @@ impl Nimbra {
                         ("done", SharedString::from(word.clone()), t.text)
                     }
                     EmailMenuItem::Cut => ("scissors", t!("menu-edit-cut"), t.text2),
+                    EmailMenuItem::Image(act, _) => (act.icon(), act.label(), t.text2),
                     EmailMenuItem::Copy => ("copy", t!("actions-menu-copy"), t.text2),
                     EmailMenuItem::Paste => ("clipboard-paste", t!("menu-edit-paste"), t.text2),
                     EmailMenuItem::SelectAll => {
@@ -6136,6 +6151,7 @@ impl Nimbra {
             | Menu::Category(_)
             | Menu::Copy
             | Menu::Email
+            | Menu::Image
             | Menu::Ai(_)
             | Menu::Mailbox(_)
             | Menu::Account
