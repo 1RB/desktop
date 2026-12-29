@@ -2358,8 +2358,9 @@ impl Nimbra {
                 let asked = from.clone();
                 let check = {
                     let client = client.clone();
+                    let noted = account.clone();
                     within(cx.background_executor(), move || {
-                        match from {
+                        let looked = match from {
                             // First look: just remember where the feed is now.
                             None => client.profile().map(|(_, at)| (at, None, false)),
                             Some(from) => match client.history(&from) {
@@ -2369,7 +2370,9 @@ impl Nimbra {
                                 }
                                 Err(error) => Err(error),
                             },
-                        }
+                        };
+                        crate::notes::follow(&*client, &noted);
+                        looked
                     })
                     .await
                 };
@@ -2703,6 +2706,7 @@ impl Nimbra {
                     Err(error) => return Err(error),
                 },
             };
+            crate::notes::follow(&*client, &account);
             // Its labels as its store last kept them, when not listed this
             // session (`read_labels`).
             let labels = labels.filter(|l| !l.is_empty()).unwrap_or_else(|| {
@@ -2962,6 +2966,7 @@ impl Nimbra {
         let stamp = self.tally.stamp();
         let store = self.store.clone();
         let stop = self.checks.stop_for(check);
+        let noted = self.account_id.clone();
         // A search finds conversations by their notes too, or with has:note only those.
         let notes = (view == View::Search)
             .then(|| crate::notes::Asks::of(&self.query))
@@ -2995,6 +3000,7 @@ impl Nimbra {
                         count,
                     )
                 })?;
+                crate::notes::follow(&*client, &noted);
                 if let Some((account, asks)) = &notes
                     && matches!(asks, crate::notes::Asks::Also(_))
                 {
