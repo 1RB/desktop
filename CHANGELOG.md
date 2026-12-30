@@ -53,6 +53,7 @@
 - **Pictures inside an email show when their sender labels them wrongly**, such as a biller's logo or a photo sent as `image/jpg`. Emails already on your computer with one missing are downloaded again once. Thanks, El_Duderito (Discord), for the report.
 - **Done works on Gmail when All Mail is hidden from IMAP**, for accounts added with an app password that have a label chosen for Archive. The mail stayed in the inbox. Thanks, [kwinchester531](https://github.com/kwinchester531).
 - **Drafts save while an IMAP account is being checked**, instead of waiting for the check to end, which could take tens of seconds on a slow server. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Unread finds unread mail further down.** When the unread conversations in a mailbox were older than those loaded so far, clicking **Unread** went straight back to All. Nimbra now loads more until it finds them. Thanks, [rafaeliribarrem](https://github.com/rafaeliribarrem), for the report.
 
 ## [0.1.90] - 2026-12-29
 
