@@ -342,6 +342,8 @@ fn unread_mail_further_down_is_loaded_when_unread_is_picked() {
         if thread.id == "t300" {
             thread.unread = true;
             thread.labels.push("UNREAD".into());
+            // A row is unread when one of its messages is.
+            thread.message_labels = vec![thread.labels.clone()];
         }
     }
     let mut app = gpui::TestAppContext::single();
