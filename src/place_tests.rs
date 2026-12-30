@@ -340,8 +340,8 @@ fn unread_mail_further_down_is_loaded_when_unread_is_picked() {
     let fake = inbox_of("me@example.com", "t", 400);
     for thread in fake.threads.lock().unwrap().iter_mut() {
         if thread.id == "t300" {
-            thread.unread = true;
-            thread.labels.push("UNREAD".into());
+            // Unread in its message's labels too, which its listed row goes by.
+            *thread = Fake::thread("t300", &["INBOX", "UNREAD"], thread.timestamp_ms);
         }
     }
     let mut app = gpui::TestAppContext::single();
