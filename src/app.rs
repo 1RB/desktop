@@ -5257,7 +5257,7 @@ impl Nimbra {
     }
 
     /// Whether any thread is listed, without collecting them.
-    fn any_visible(&self) -> bool {
+    pub(super) fn any_visible(&self) -> bool {
         let query = self.demo_query();
         (0..self.mails.len()).any(|i| self.shows(i, &query))
     }
@@ -6740,10 +6740,12 @@ impl Nimbra {
         // kept ahead: a page that lands within that reach asks for the next one. A check
         // running meanwhile does not hold it up (`load_more` drops a page it outdated).
         // Not under a folded Everything else: its rows are not shown.
+        let seeking = self.seeking_unread();
         if self.more().is_some()
             && !self.loading_more
-            && !(self.in_sections() && self.folded_away(list::Section::Rest))
-            && (!self.list_laid_out()
+            && (seeking || !(self.in_sections() && self.folded_away(list::Section::Rest)))
+            && (seeking
+                || !self.list_laid_out()
                 || self.near_list_end()
                 || self.next_page_coming()
                 || self.selecting_all.is_some())
@@ -6755,7 +6757,11 @@ impl Nimbra {
                 this.update(cx, |this, cx| {
                     // Select all picks each page as it lands, and asks for the next.
                     let selecting = this.keep_selecting_all(cx);
-                    if selecting || this.near_list_end() || this.next_page_coming() {
+                    if selecting
+                        || this.near_list_end()
+                        || this.next_page_coming()
+                        || this.seeking_unread()
+                    {
                         this.load_more(cx);
                     }
                 })
@@ -6865,8 +6871,9 @@ impl Nimbra {
         if self.peek.moving() || self.sidebar_sliding() {
             window.request_animation_frame();
         }
-        // Files says itself what it has none of, under its filters.
-        let empty = !self.any_visible() && !self.in_files();
+        // Files says itself what it has none of, under its filters. Looking for the unread
+        // further down, the list shows, with its filters and the rows still to come.
+        let empty = !self.any_visible() && !self.in_files() && !self.seeking_unread();
         // An inbox known to be empty, checked again: the sky, waiting.
         // Also while it opens to what was empty last time.
         let zero_waiting = empty && self.zero_while_loading();
