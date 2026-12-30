@@ -4,6 +4,7 @@
 
 ### New
 
+- **Group mail by sender.** Turn it on in Settings › Appearance and the conversations with one person or service share one row, so a busy sender no longer fills your inbox. Open the row to see them all, with older ones loading as you scroll. Right-click it to mark the whole group as read, mark it done, move it or move it to Trash, with one Undo for all of it. It's off until you turn it on. Thanks, [dvasyliev](https://github.com/dvasyliev).
 - **Go back and forward with your mouse's side buttons**, through the conversations you had open. With **No split**, back goes to the list and forward opens the conversation again. Thanks, [kwinchester531](https://github.com/kwinchester531).
 
 ### Changed
